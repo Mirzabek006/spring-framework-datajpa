@@ -1,0 +1,62 @@
+package pdp.uz.config;
+
+
+import jakarta.activation.DataSource;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.PropertySource;
+import org.springframework.core.env.Environment;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.JpaVendorAdapter;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import java.util.Properties;
+
+
+@Configuration
+@EnableJpaRepositories
+@PropertySource("classpath:application.properties")
+public class SpringDataConfigurer {
+private final Environment env;
+public SpringDataConfigurer(Environment env) {
+    this.env = env;
+}
+@Bean
+    public DataSource dataSource(){
+    DriverManagerDataSource dataSource = new DriverManagerDataSource();
+   dataSource.setUrl(env.getRequiredProperty("spring.datasource.jdbc.url"));
+   dataSource.setUsername(env.getRequiredProperty("spring.datasource.jdbc.user"));
+   dataSource.setPassword(env.getRequiredProperty("spring.datasource.jdbc.password"));
+   dataSource.setDriverClassName(env.getRequiredProperty("spring.datasource.jdbc.driver"));
+   return (DataSource) dataSource;
+}
+
+@Bean
+    public LocalContainerEntityManagerFactoryBean entityManagerFactoryBean(){
+    LocalContainerEntityManagerFactoryBean entityManagerFactoryBean = new LocalContainerEntityManagerFactoryBean();
+    entityManagerFactoryBean.setDataSource(entityManagerFactoryBean().getDataSource(dataSource()));
+    entityManagerFactoryBean.setPackagesToScan("pdp.uz");
+    JpaVendorAdapter jpaVendorAdapter = new HibernateJpaVendorAdapter();
+    entityManagerFactoryBean.setJpaVendorAdapter(jpaVendorAdapter);
+
+    entityManagerFactoryBean.setJpaProperties(properties());
+    return entityManagerFactoryBean;
+}
+@Bean
+    public PlatformTransactionManager transactionManager(){
+    return new JpaTransactionManager(entityManagerFactoryBean().getObject());
+}
+
+private Properties properties(){
+    Properties properties = new Properties();
+    properties.put("hibernate.show_sql",env.getRequiredProperty("spring.datasource.hibernate.show_sql"));
+    properties.put("hibernate.format_sql",env.getRequiredProperty("spring.datadource.hibernate.format_sql"));
+    properties.put("hibernate.dialect",env.getRequiredProperty("spring.datasource.hibernate.hbm2ddl.auto"));
+    return properties;
+}
+}
